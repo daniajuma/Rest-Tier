@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Restaurant Tier List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container">
+      <h1 id="form-heading">Add a restaurant</h1>
+      <p class="tagline"><a href="index.html">← Back to tier list</a></p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="admin-card">
+      <form id="add-form" novalidate>
+        <input type="hidden" id="edit-index" value="" />
+
+        <div class="form-row">
+          <div class="field">
+            <label for="name">Restaurant name *</label>
+            <input type="text" id="name" placeholder="e.g. Sufra" required />
+          </div>
+          <div class="field">
+            <label for="cuisine">Cuisine type</label>
+            <input type="text" id="cuisine" placeholder="e.g. Jordanian" />
+          </div>
+        </div>
+
+        <div class="form-row three-col">
+          <div class="field">
+            <label for="tier">Tier *</label>
+            <select id="tier" required>
+              <option value="S">S — Legendary</option>
+              <option value="A">A — Excellent</option>
+              <option value="B" selected>B — Solid</option>
+              <option value="C">C — Decent</option>
+              <option value="D">D — Disappointing</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rating">Rating (1–10)</label>
+            <input type="number" id="rating" min="1" max="10" step="0.1" placeholder="8.5" />
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input type="text" id="city" placeholder="e.g. Amman" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="location">Location / neighbourhood</label>
+            <input type="text" id="location" placeholder="e.g. Abdoun, West Amman" />
+          </div>
+          <div class="field">
+            <label for="maps-url">Google Maps link</label>
+            <input type="url" id="maps-url" placeholder="https://maps.google.com/..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="note">Your review / notes</label>
+          <textarea id="note" rows="4" placeholder="What made it memorable? What did you order?"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="submit-btn">Save restaurant</button>
+          <button type="button" class="btn-cancel" id="cancel-edit-btn" style="display:none" onclick="cancelEdit()">Cancel edit</button>
+          <span id="success-msg" class="success-msg" style="display:none">✓ Saved!</span>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="admin-list-section">
+      <h2>All restaurants <span id="admin-count"></span></h2>
+      <div id="admin-list"></div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+
+    function renderAdminList() {
+      const data = getRestaurants();
+      document.getElementById('admin-count').textContent = '(' + data.length + ')';
+      const container = document.getElementById('admin-list');
+      if (data.length === 0) {
+        container.innerHTML = '<p class="empty">No restaurants added yet.</p>';
+        return;
+      }
+      container.innerHTML = data.map((r, i) => `
+        <div class="admin-row" id="admin-row-${i}">
+          <div class="admin-row-info">
+            <span class="tier-badge tier-${r.tier.toLowerCase()}">${r.tier}</span>
+            <div>
+              <span class="admin-name">${r.name}</span>
+              <span class="admin-meta">
+                ${[r.cuisine, r.city, r.location].filter(Boolean).join(' · ')}
+              </span>
+            </div>
+          </div>
+          <div class="admin-row-actions">
+            <button class="btn-edit" onclick="startEdit(${i})">Edit</button>
+            <button class="btn-delete" onclick="deleteRestaurant(${i})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startEdit(index) {
+      const data = getRestaurants();
+      const r = data[index];
+
+      document.getElementById('edit-index').value = index;
+      document.getElementById('name').value       = r.name || '';
+      document.getElementById('cuisine').value    = r.cuisine || '';
+      document.getElementById('tier').value       = r.tier || 'B';
+      document.getElementById('rating').value     = r.rating || '';
+      document.getElementById('city').value       = r.city || '';
+      document.getElementById('location').value   = r.location || '';
+      document.getElementById('maps-url').value   = r.mapsUrl || '';
+      document.getElementById('note').value       = r.note || '';
+
+      document.getElementById('form-heading').textContent  = 'Edit restaurant';
+      document.getElementById('submit-btn').textContent    = 'Update restaurant';
+      document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+
+      // Highlight active row
+      document.querySelectorAll('.admin-row').forEach(row => row.classList.remove('editing'));
+      const row = document.getElementById('admin-row-' + index);
+      if (row) row.classList.add('editing');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      document.getElementById('add-form').reset();
+      document.getElementById('edit-index').value          = '';
+      document.getElementById('tier').value                = 'B';
+      document.getElementById('form-heading').textContent  = 'Add a restaurant';
+      document.getElementById('submit-btn').textContent    = 'Save restaurant';
+      document.getElementById('cancel-edit-btn').style.display = 'none';
+      document.querySelectorAll('.admin-row').forEach(row => row.classList.remove('editing'));
+    }
+
+    document.getElementById('add-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      if (!name) { document.getElementById('name').focus(); return; }
+
+      const restaurant = {
+        name,
+        cuisine:  document.getElementById('cuisine').value.trim(),
+        tier:     document.getElementById('tier').value,
+        rating:   parseFloat(document.getElementById('rating').value) || null,
+        city:     document.getElementById('city').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        mapsUrl:  document.getElementById('maps-url').value.trim(),
+        note:     document.getElementById('note').value.trim(),
+        date:     new Date().toISOString().split('T')[0]
+      };
+
+      const editIndex = document.getElementById('edit-index').value;
+
+      if (editIndex !== '') {
+        // Update existing entry
+        updateRestaurant(parseInt(editIndex), restaurant);
+      } else {
+        // Add new entry
+        saveRestaurant(restaurant);
+      }
+
+      cancelEdit();
+
+      const msg = document.getElementById('success-msg');
+      msg.style.display = 'inline';
+      setTimeout(() => msg.style.display = 'none', 2000);
+
+      renderAdminList();
+    });
+
+    renderAdminList();
+  </script>
+</body>
+</html>

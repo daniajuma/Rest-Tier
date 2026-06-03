@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Restaurant Tier List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container">
+      <h1>My Restaurant Tier List</h1>
+      <p class="tagline">Every place I've eaten, ranked honestly.</p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="filters">
+      <span class="filter-label">Filter by tier:</span>
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="S">S</button>
+      <button class="filter-btn" data-filter="A">A</button>
+      <button class="filter-btn" data-filter="B">B</button>
+      <button class="filter-btn" data-filter="C">C</button>
+      <button class="filter-btn" data-filter="D">D</button>
+    </div>
+
+    <div id="tier-list"></div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <a href="admin.html">+ Add a restaurant</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    renderTierList('tier-list');
+
+    // Filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTierList('tier-list', btn.dataset.filter);
+      });
+    });
+  </script>
+</body>
+</html>
